@@ -1,90 +1,110 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { api, getApiErrorMessage } from '../api/client';
 import type { LoginResponse } from '../api/types';
 import { useAuth } from '../context/auth-context';
 
-export default function Login() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+const COUNTRIES = [
+  { code: '+880', flag: '🇧🇩' },
+  { code: '+91', flag: '🇮🇳' },
+  { code: '+92', flag: '🇵🇰' },
+  { code: '+971', flag: '🇦🇪' },
+  { code: '+1', flag: '🇺🇸' },
+  { code: '+44', flag: '🇬🇧' },
+];
 
+export default function Login() {
+  const [countryCode, setCountryCode] = useState('+880');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
-  // Set by <Register /> after a successful sign-up.
-  const justRegistered =
-    (location.state as { registered?: boolean } | null)?.registered === true;
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!phone || !password) {
+      setError('ফোন নাম্বার এবং পাসওয়ার্ড দিন');
+      return;
+    }
+    setLoading(true);
+    setError('');
     try {
-      const { data } = await api.post<LoginResponse>('/auth/login', {
-        phone: phone.trim(),
-        password,
-      });
-
+      const formattedPhone = `${countryCode}${phone}`;
+      // AuthContext.login() expects the JWT + user returned by the API, not raw credentials.
+      const { data } = await api.post<LoginResponse>('/auth/login', { phone: formattedPhone, password });
       login(data.token, data.user);
       navigate('/', { replace: true });
-    } catch (requestError) {
-      setError(getApiErrorMessage(requestError, 'Invalid phone number or password.'));
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'লগইন ব্যর্থ হয়েছে'));
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <main className="shell">
-      <section className="card">
-        <h1>Sign in</h1>
-        <p className="subtitle">Casino Platform</p>
+    <div className="login-shell">
+      <div className="login-card-container">
+        <div className="login-icon-wrapper">
+          <div className="login-icon">🛡️</div>
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          <label className="field">
-            <span>Phone</span>
+        <form className="login-form" onSubmit={handleSubmit}>
+          
+          <div className="input-group" style={{ display: 'flex', gap: '10px' }}>
+            <select 
+              value={countryCode} 
+              onChange={(e) => setCountryCode(e.target.value)}
+              className="custom-text-input"
+              style={{ width: '90px', padding: '0 10px', cursor: 'pointer', background: '#e8e2cc', borderRadius: '8px', border: '2px solid #b69255', color: '#000', fontWeight: 'bold' }}
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.flag} {c.code}
+                </option>
+              ))}
+            </select>
+
             <input
               type="tel"
-              name="phone"
+              placeholder="ফোন নাম্বার"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="+8801700000000"
-              autoComplete="tel"
-              minLength={10}
-              required
+              onChange={(e) => setPhone(e.target.value)}
+              className="custom-text-input"
+              style={{ flex: 1, background: '#e8e2cc', border: '2px solid #b69255', borderRadius: '8px' }}
             />
-          </label>
+          </div>
 
-          <label className="field">
-            <span>Password</span>
+          <div className="input-group password-group" style={{ display: 'flex', alignItems: 'center', background: '#e8e2cc', border: '2px solid #b69255', borderRadius: '8px', padding: '0 10px' }}>
+            <span className="input-icon" style={{ marginRight: '8px' }}>🔒</span>
             <input
-              type="password"
-              name="password"
+              type={showPassword ? 'text' : 'password'}
+              placeholder="পাসওয়ার্ড"
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              minLength={6}
-              required
+              onChange={(e) => setPassword(e.target.value)}
+              className="custom-text-input"
+              style={{ border: 'none', background: 'transparent', flex: 1, boxShadow: 'none' }}
             />
-          </label>
+            <button type="button" className="eye-btn" onClick={() => setShowPassword(!showPassword)} style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.2rem' }}>
+              {showPassword ? '👁️' : '🙈'}
+            </button>
+          </div>
 
-          <button type="submit" className="button-primary button-block" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
+          {error && <p className="error-text" style={{ color: '#b30000', textAlign: 'center', fontWeight: 'bold' }}>{error}</p>}
 
-          {error && <p className="error">{error}</p>}
-          {!error && justRegistered && <p className="notice">Account created — please sign in.</p>}
+          <div className="button-group" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
+            <button type="submit" className="btn-3d btn-gold" disabled={loading} style={{ padding: '15px', borderRadius: '12px', fontSize: '1.2rem', fontWeight: '800', background: 'linear-gradient(180deg, #ffd557 0%, #e6a100 100%)', color: '#4a2500', border: 'none', cursor: 'pointer', boxShadow: '0 6px 0 #b87d00' }}>
+              {loading ? 'লোডিং...' : 'সাইন আপ'}
+            </button>
+            <Link to="/register" className="btn-3d btn-green" style={{ display: 'block', textAlign: 'center', padding: '15px', borderRadius: '12px', fontSize: '1.2rem', fontWeight: '800', background: 'linear-gradient(180deg, #00f2ff 0%, #00a8cc 100%)', color: '#003a42', textDecoration: 'none', boxShadow: '0 6px 0 #006b82' }}>
+              লগইন
+            </Link>
+          </div>
         </form>
-
-        <p className="hint">
-          No account yet? <Link to="/register">Create one</Link>
-        </p>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }
