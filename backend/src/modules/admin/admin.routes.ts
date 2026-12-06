@@ -15,6 +15,11 @@ import {
   resetConfig,
   updateGameConfig,
 } from './admin.controller.js';
+import {
+  addPromotion,
+  getAllPromotions,
+  removePromotion,
+} from '../promotions/promotions.controller.js';
 
 export const adminRouter = Router();
 
@@ -29,6 +34,11 @@ adminRouter.get('/transactions', getTransactions);
 adminRouter.get('/payments', getPayments);
 adminRouter.post('/payments/:id/approve', approvePayment);
 adminRouter.post('/payments/:id/reject', rejectPayment);
+
+// Promotions / bonuses shown on the player Promotions page.
+adminRouter.get('/promotions', getAllPromotions);
+adminRouter.post('/promotions', addPromotion);
+adminRouter.delete('/promotions/:id', removePromotion);
 
 // Game configuration (RTP control) — every game.
 adminRouter.get('/game-configs', listGames);

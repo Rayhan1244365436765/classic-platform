@@ -1,13 +1,5 @@
 import { PageShell } from '../components/PageShell';
-
-/**
- * Support contacts. Fill these in to enable the buttons:
- *   WHATSAPP_NUMBER   — digits only with country code, e.g. '8801700000000'
- *   TELEGRAM_USERNAME — without the @, e.g. 'rb1920_support'
- * While empty, the buttons render as disabled instead of dead links.
- */
-const WHATSAPP_NUMBER = '';
-const TELEGRAM_USERNAME = '';
+import { TELEGRAM_URL, WHATSAPP_URL } from '../utils/support';
 
 const FAQ: { q: string; a: string }[] = [
   {
@@ -29,39 +21,20 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 export default function Support() {
-  const whatsappUrl = WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}` : null;
-  const telegramUrl = TELEGRAM_USERNAME ? `https://t.me/${TELEGRAM_USERNAME}` : null;
-
   return (
     <PageShell title="Customer Service">
       <section className="pg__contacts" aria-label="Contact us">
-        {whatsappUrl ? (
-          <a className="pg__contact pg__contact--wa" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">💬</span>
-            <strong>WhatsApp</strong>
-            <small>Chat with support</small>
-          </a>
-        ) : (
-          <span className="pg__contact pg__contact--wa pg__contact--off" aria-disabled="true">
-            <span aria-hidden="true">💬</span>
-            <strong>WhatsApp</strong>
-            <small>Not configured yet</small>
-          </span>
-        )}
+        <a className="pg__contact pg__contact--wa" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">💬</span>
+          <strong>WhatsApp</strong>
+          <small>Chat with support</small>
+        </a>
 
-        {telegramUrl ? (
-          <a className="pg__contact pg__contact--tg" href={telegramUrl} target="_blank" rel="noopener noreferrer">
-            <span aria-hidden="true">✈️</span>
-            <strong>Telegram</strong>
-            <small>Chat with support</small>
-          </a>
-        ) : (
-          <span className="pg__contact pg__contact--tg pg__contact--off" aria-disabled="true">
-            <span aria-hidden="true">✈️</span>
-            <strong>Telegram</strong>
-            <small>Not configured yet</small>
-          </span>
-        )}
+        <a className="pg__contact pg__contact--tg" href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">✈️</span>
+          <strong>Telegram</strong>
+          <small>Chat with support</small>
+        </a>
       </section>
 
       <section className="pg__card" aria-label="FAQ">

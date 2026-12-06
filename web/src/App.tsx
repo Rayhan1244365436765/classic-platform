@@ -17,6 +17,7 @@ import History from './pages/History';
 import Lobby from './pages/Lobby';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Promotions from './pages/Promotions';
 import ProfilePage from './pages/Profile';
 import Account from './pages/Account';
 import Deposit from './pages/Deposit';
@@ -277,6 +278,14 @@ function App() {
           element={
             <ProtectedRoute>
               <AppDownload />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/promotions"
+          element={
+            <ProtectedRoute>
+              <Promotions />
             </ProtectedRoute>
           }
         />

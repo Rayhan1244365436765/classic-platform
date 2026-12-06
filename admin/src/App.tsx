@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import Dashboard from './pages/Dashboard';
 import GameConfig from './pages/GameConfig';
 import Login from './pages/Login';
+import Promotions from './pages/Promotions';
 
 function App() {
   return (
@@ -23,6 +24,14 @@ function App() {
           element={
             <ProtectedRoute>
               <GameConfig />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/promotions"
+          element={
+            <ProtectedRoute>
+              <Promotions />
             </ProtectedRoute>
           }
         />

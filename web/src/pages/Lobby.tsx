@@ -16,7 +16,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   GiftIcon,
-  HeadsetIcon,
   HistoryIcon,
   HomeIcon,
   LiveIcon,
@@ -26,6 +25,7 @@ import {
   UserIcon,
   WalletIcon,
 } from '../components/Icons';
+import { FloatingSupport } from '../components/FloatingSupport';
 import { Modal } from '../components/Modal';
 import { LivePlayerBadge } from '../components/LivePlayerBadge';
 import { ProfileButton } from '../components/ProfileButton';
@@ -261,7 +261,7 @@ export default function Lobby() {
       setToast('Sports betting is coming soon');
     }
     if (key === 'promotions') {
-      setToast('Promotions are coming soon');
+      navigate('/promotions');
     }
   }
 
@@ -491,35 +491,7 @@ export default function Lobby() {
           )}
         </main>
       </div>
-      <div className="support" aria-label="Support">
-        <button
-          type="button"
-          className="support__btn support__btn--wa"
-          onClick={() => setToast('WhatsApp support is coming soon')}
-          title="WhatsApp"
-          aria-label="WhatsApp support"
-        >
-          WA
-        </button>
-        <button
-          type="button"
-          className="support__btn support__btn--tg"
-          onClick={() => setToast('Telegram support is coming soon')}
-          title="Telegram"
-          aria-label="Telegram support"
-        >
-          TG
-        </button>
-        <button
-          type="button"
-          className="support__btn support__btn--cs"
-          onClick={() => setToast('Live support is coming soon')}
-          title="Customer support"
-          aria-label="Customer support"
-        >
-          <HeadsetIcon className="icon" />
-        </button>
-      </div>
+      <FloatingSupport />
 
       <nav className="lobby__bottomnav" aria-label="Bottom navigation">
         <button

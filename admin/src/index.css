@@ -420,3 +420,45 @@ input:focus-visible {
   gap: 0.5rem;
 }
 
+/* Promotions page */
+.promo-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+  padding: 1.25rem;
+}
+
+.promo-form__wide {
+  grid-column: 1 / -1;
+}
+
+.promo-form__textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.promo-form__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.promo-list__desc {
+  max-width: 420px;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+
+.badge--active {
+  border-color: #2f6b4f;
+  color: var(--success);
+}
+
+.badge--inactive {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .promo-form {
+    grid-template-columns: 1fr;
+  }
+}

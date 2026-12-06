@@ -134,3 +134,29 @@ export type AdminGameConfigResponse = {
 export type AdminGamePreviewResponse = {
   preview: GameConfigPreview;
 };
+
+/** Kinds of promotion an operator can publish. */
+export type PromotionType = 'deposit_bonus' | 'tournament' | 'cashback' | 'free_spins' | 'other';
+
+export type PromotionStatus = 'active' | 'inactive';
+
+/** An operator-published promotion (GET /promotions, /admin/promotions). */
+export type Promotion = {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  type: PromotionType;
+  /** Headline bonus, e.g. 100 for "+100%"; null when there is none. */
+  bonusPercentage: number | null;
+  status: PromotionStatus;
+  createdAt: string;
+};
+
+export type PromotionsResponse = {
+  promotions: Promotion[];
+};
+
+export type PromotionResponse = {
+  promotion: Promotion;
+};

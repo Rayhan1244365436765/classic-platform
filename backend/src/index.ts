@@ -26,6 +26,7 @@ import { plinkoRouter } from './modules/game/plinko/plinko.routes.js';
 import { slotsRouter } from './modules/game/slots/slots.routes.js';
 import { teenpattiRouter } from './modules/game/teenpatti/teenpatti.routes.js';
 import { paymentRouter } from './modules/payment/payment.routes.js';
+import { promotionsRouter } from './modules/promotions/promotions.routes.js';
 import { walletRouter } from './modules/wallet/wallet.routes.js';
 import { historyRouter } from './modules/game/history/history.routes.js';
 
@@ -63,6 +64,7 @@ app.get('/health', (_req: Request, res: Response) => {
 app.use('/api/auth', authRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/payment', paymentRouter);
+app.use('/api/promotions', promotionsRouter);
 app.use('/api/game/roulette', rouletteRouter);
 app.use('/api/game/slots', slotsRouter);
 app.use('/api/game/dice', diceRouter);
