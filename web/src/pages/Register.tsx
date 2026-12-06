@@ -31,7 +31,9 @@ export default function Register() {
     setLoading(true);
     setError('');
     try {
-      const formattedPhone = `${countryCode}${phone}`;
+      // Users type local numbers like 01712345678; drop the leading 0 so +880 + 1712345678 is valid.
+      const cleanPhone = phone.replace(/\D/g, '').replace(/^0/, '');
+      const formattedPhone = `${countryCode}${cleanPhone}`;
       await api.post<RegisterResponse>('/auth/register', { phone: formattedPhone, password });
       // Registration returns no token: sign in explicitly next.
       navigate('/login', { replace: true, state: { registered: true } });

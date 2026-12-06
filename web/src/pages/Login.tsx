@@ -33,7 +33,9 @@ export default function Login() {
     setLoading(true);
     setError('');
     try {
-      const formattedPhone = `${countryCode}${phone}`;
+      // Users type local numbers like 01712345678; drop the leading 0 so +880 + 1712345678 is valid.
+      const cleanPhone = phone.replace(/\D/g, '').replace(/^0/, '');
+      const formattedPhone = `${countryCode}${cleanPhone}`;
       // AuthContext.login() expects the JWT + user returned by the API, not raw credentials.
       const { data } = await api.post<LoginResponse>('/auth/login', { phone: formattedPhone, password });
       login(data.token, data.user);
