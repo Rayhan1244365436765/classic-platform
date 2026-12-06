@@ -40,7 +40,8 @@ function normaliseTrxId(value: unknown): unknown {
 export const depositSchema = z.object({
   amount: z.coerce
     .number({ error: 'Amount is required and must be a number' })
-    .positive('Amount must be greater than 0'),
+    .positive('Amount must be greater than 0')
+    .min(200, 'সর্বনিম্ন ডিপোজিট ২০০ টাকা'),
   paymentMethod: z
     .enum(PAYMENT_METHODS, { error: 'Payment method must be bkash or nagad' })
     .default('bkash'),
@@ -72,7 +73,8 @@ export type DepositInput = z.infer<typeof depositSchema>;
 export const withdrawSchema = z.object({
   amount: z.coerce
     .number({ error: 'পরিমাণ অবশ্যই একটি সংখ্যা হতে হবে' })
-    .positive('পরিমাণ ০ টাকার বেশি হতে হবে'),
+    .positive('পরিমাণ ০ টাকার বেশি হতে হবে')
+    .min(500, 'সর্বনিম্ন উইথড্র ৫০০ টাকা'),
   paymentMethod: z.enum(PAYMENT_METHODS, { error: 'বিকাশ অথবা নগদ বেছে নিন' }),
   receiverNumber: z.preprocess(
     (value) => normalisePhone(toAsciiDigits(value)),

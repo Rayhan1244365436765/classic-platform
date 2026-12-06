@@ -97,10 +97,10 @@ export default function Login() {
 
           <div className="button-group" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
             <button type="submit" className="btn-3d btn-gold" disabled={loading} style={{ padding: '15px', borderRadius: '12px', fontSize: '1.2rem', fontWeight: '800', background: 'linear-gradient(180deg, #ffd557 0%, #e6a100 100%)', color: '#4a2500', border: 'none', cursor: 'pointer', boxShadow: '0 6px 0 #b87d00' }}>
-              {loading ? 'লোডিং...' : 'সাইন আপ'}
+              {loading ? 'লোডিং...' : 'লগইন'}
             </button>
             <Link to="/register" className="btn-3d btn-green" style={{ display: 'block', textAlign: 'center', padding: '15px', borderRadius: '12px', fontSize: '1.2rem', fontWeight: '800', background: 'linear-gradient(180deg, #00f2ff 0%, #00a8cc 100%)', color: '#003a42', textDecoration: 'none', boxShadow: '0 6px 0 #006b82' }}>
-              লগইন
+              সাইন আপ
             </Link>
           </div>
         </form>

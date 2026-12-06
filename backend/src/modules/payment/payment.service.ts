@@ -99,6 +99,10 @@ export async function createDepositRequest(
 ): Promise<PaymentRequest> {
   const value = assertAmount(input.amount);
 
+  if (value < 200) {
+    throw new AppError('INVALID_AMOUNT', 400, 'সর্বনিম্ন ডিপোজিট ২০০ টাকা');
+  }
+
   try {
     const result = await query<PaymentRequestRow>(
       `WITH inserted AS (
@@ -143,6 +147,11 @@ export async function createWithdrawRequest(
   input: WithdrawInput,
 ): Promise<PaymentRequest> {
   const value = assertAmount(input.amount);
+
+  if (value < 500) {
+    throw new AppError('INVALID_AMOUNT', 400, 'সর্বনিম্ন উইথড্র ৫০০ টাকা');
+  }
+
   const requestId = crypto.randomUUID();
 
   return withTransaction(async (client) => {

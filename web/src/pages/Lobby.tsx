@@ -287,6 +287,10 @@ export default function Lobby() {
       setCashierError('পরিমাণ ০ টাকার বেশি হতে হবে।');
       return;
     }
+    if (value < 500) {
+      setCashierError('সর্বনিম্ন উইথড্র ৫০০ টাকা');
+      return;
+    }
     if (balance !== null && value > balance) {
       setCashierError('আপনার ব্যালেন্স যথেষ্ট নয়।');
       return;
@@ -606,7 +610,7 @@ export default function Lobby() {
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                min={0.5}
+                min={500}
                 step="any"
                 placeholder="যেমন 100"
                 disabled={busy}

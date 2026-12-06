@@ -156,11 +156,12 @@ export default function Deposit() {
             inputMode="decimal"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            min={0.01}
+            min={200}
             step="any"
             placeholder="e.g. 50"
             required
           />
+          <p className="hint">সর্বনিম্ন ডিপোজিট ২০০ টাকা</p>
         </label>
 
         <label className="field">
