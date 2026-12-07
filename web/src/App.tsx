@@ -41,11 +41,7 @@ function App() {
       <Routes>
         <Route
           path="/"
-          element={
-            <ProtectedRoute>
-              <Lobby />
-            </ProtectedRoute>
-          }
+          element={<Lobby />}
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />

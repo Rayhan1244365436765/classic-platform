@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'r
 import { useNavigate } from 'react-router-dom';
 
 import type { Banner } from '../api/types';
+import { GiftIcon } from './Icons';
 
 /** Time each slide stays on screen before the next one slides in. */
 const SLIDE_INTERVAL_MS = 2000;
@@ -15,6 +16,9 @@ function isInternal(url: string): boolean {
 
 type BannerSliderProps = {
   banners: Banner[];
+  /** Label of the gold call-to-action button laid over the slides. */
+  claimLabel: string;
+  onClaim: () => void;
 };
 
 /**
@@ -24,7 +28,7 @@ type BannerSliderProps = {
  * - Clicking a dot (or swiping on touch screens) jumps to a slide and restarts the timer.
  * - A slide with a link is clickable; one without is just an image.
  */
-export function BannerSlider({ banners }: BannerSliderProps) {
+export function BannerSlider({ banners, claimLabel, onClaim }: BannerSliderProps) {
   const navigate = useNavigate();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -142,6 +146,11 @@ export function BannerSlider({ banners }: BannerSliderProps) {
 
         <div className="banner-slider__shade" aria-hidden="true" />
       </div>
+
+      <button type="button" className="banner-slider__claim" onClick={onClaim}>
+        <GiftIcon className="icon icon--sm" />
+        {claimLabel}
+      </button>
 
       {count > 1 && (
         <div className="banner-slider__dots" role="tablist" aria-label="Choose a slide">

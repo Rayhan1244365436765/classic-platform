@@ -1,13 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentType,
-  type CSSProperties,
-  type FormEvent,
-} from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 
 import { api, getApiErrorMessage } from '../api/client';
@@ -24,122 +16,38 @@ import {
   CrownIcon,
   GiftIcon,
   HeadsetIcon,
-  HistoryIcon,
   HomeIcon,
-  LiveIcon,
-  LogoutIcon,
-  MenuIcon,
   PhoneDownloadIcon,
-  SlotIcon,
-  SportsIcon,
   UserIcon,
+  UsersIcon,
   WalletIcon,
 } from '../components/Icons';
 import { BannerSlider } from '../components/BannerSlider';
 import { FloatingSupport } from '../components/FloatingSupport';
+import { GameCard } from '../components/GameCard';
 import { Modal } from '../components/Modal';
-import { LivePlayerBadge } from '../components/LivePlayerBadge';
-import { ProfileButton } from '../components/ProfileButton';
 import { SoundToggle } from '../components/SoundToggle';
-import { FireRouletteWheel } from '../components/FireRouletteWheel';
-import { playSound } from '../utils/sound';
 import { useAuth } from '../context/auth-context';
-
-type Category = 'live' | 'slot';
-type NavKey = 'home' | 'slots' | 'live' | 'sports' | 'promotions';
-
-type Game = {
-  id: string;
-  title: string;
-  category: Category;
-  /** CSS gradient for the card artwork (fallback when no image). */
-  color: string;
-  /**
-   * Glow colour of a premium tile (themed gradient + large glowing 3D icon).
-   * Used by any game without a photo — see `isPremium`.
-   */
-  glow?: string;
-  /** Optional custom artwork image served from /images/games/. */
-  image?: string;
-  /** Emoji stand-in until real artwork exists. */
-  icon: string;
-  active?: boolean;
-  badge?: string;
-  /** Route opened when the card is playable. */
-  path?: string;
-};
-
-const GAMES: Game[] = [
-  { id: 'roulette', title: 'Spin to Win', category: 'live', color: 'linear-gradient(160deg,#ffe08a 0%,#d4af37 34%,#c2410c 76%,#7c1d12 100%)', icon: '🎡', active: true, badge: 'LIVE', path: '/roulette' },
-  { id: 'lucky-slots', title: 'Lucky Slots', category: 'slot', color: 'linear-gradient(135deg,#7c3aed,#2b1055)', icon: '🍒', active: true, badge: 'NEW', path: '/slots', image: '/images/lucky-slots.jpg' },
-  { id: 'dice', title: 'Dice', category: 'live', color: 'linear-gradient(155deg,#2dd4bf 0%,#0e7490 36%,#0b3a5c 70%,#06182c 100%)', glow: '#5eead4', icon: '🎲', active: true, badge: 'NEW', path: '/dice' },
-  { id: 'dice3d', title: '3D Dice 🎲', category: 'live', color: 'linear-gradient(135deg,#0f766e,#062a26)', icon: '🎲', active: true, badge: 'NEW', path: '/dice3d', image: '/images/dice3d.jpg' },
-  { id: 'aviator', title: 'Aviator', category: 'live', color: 'linear-gradient(135deg,#b45309,#7c2d12)', icon: '✈️', active: true, badge: 'HOT', path: '/aviator', image: '/images/aviator.jpg' },
-  { id: 'mines', title: 'Mines', category: 'live', color: 'linear-gradient(155deg,#c2301f 0%,#7f1d1d 30%,#2a0707 66%,#050506 100%)', glow: '#ff6a3d', icon: '💣', active: true, badge: 'NEW', path: '/mines' },
-  { id: 'plinko', title: 'Plinko', category: 'slot', color: 'linear-gradient(155deg,#a78bfa 0%,#6d28d9 30%,#3730a3 62%,#0f1240 100%)', glow: '#a5b4fc', icon: '🔴', active: true, badge: 'NEW', path: '/plinko' },
-  { id: 'keno', title: 'Keno 🔢', category: 'slot', color: 'linear-gradient(135deg,#0e7490,#164e63)', icon: '🎱', active: true, badge: 'NEW', path: '/keno', image: '/images/keno.jpg' },
-  { id: 'baccarat', title: 'Baccarat ♠️', category: 'live', color: 'linear-gradient(135deg,#15803d,#14532d)', icon: '♠️', active: true, badge: 'NEW', path: '/baccarat', image: '/images/baccarat.jpg' },
-  { id: 'boxing-king', title: 'Boxing King 🥊', category: 'slot', color: 'linear-gradient(135deg,#b91c1c,#450a0a)', icon: '🥊', active: true, badge: 'NEW', path: '/boxing-king', image: '/images/boxing-king.jpg' },
-  { id: 'cascade', title: 'Showdown 🤠', category: 'slot', color: 'linear-gradient(135deg,#a16207,#422006)', icon: '🤠', active: true, badge: 'NEW', path: '/cascade', image: '/images/shodown.jpg' },
-  { id: 'blackjack', title: 'Blackjack', category: 'live', color: 'linear-gradient(135deg,#166534,#052e16)', icon: '♠️', active: true, badge: 'NEW', path: '/blackjack', image: '/images/blackjack.jpg' },
-  { id: 'pinata-wins', title: 'Pinata Wins', category: 'slot', color: 'linear-gradient(155deg,#fde047 0%,#fb923c 30%,#ec4899 64%,#9d174d 100%)', glow: '#ffd166', icon: '🎉' },
-  { id: 'super-teddy', title: 'Super Teddy', category: 'slot', color: 'linear-gradient(155deg,#fbcfe8 0%,#e9a98b 34%,#b4745a 68%,#5c3a2e 100%)', glow: '#ffd9bf', icon: '🧸' },
-  { id: 'teenpatti', title: 'Teen Patti 🃏', category: 'live', color: 'linear-gradient(155deg,#34d399 0%,#047857 32%,#064e3b 66%,#022c22 100%)', glow: '#6ee7b7', icon: '🃏', active: true, badge: 'NEW', path: '/teenpatti' },
-  { id: 'dragontiger', title: 'Dragon Tiger 🐉', category: 'live', color: 'linear-gradient(155deg,#fcd34d 0%,#d97706 26%,#b91c1c 60%,#4c0519 100%)', glow: '#fbbf24', icon: '🐉', active: true, badge: 'NEW', path: '/dragontiger' },
-  { id: 'fruit-bonanza', title: 'Fruit Bonanza 🍉', category: 'slot', color: 'linear-gradient(155deg,#a3e635 0%,#16a34a 34%,#dc2626 76%,#7f1d1d 100%)', glow: '#bef264', icon: '🍉', active: true, badge: 'NEW', path: '/fruit-bonanza' },
-  { id: 'fortune-gems', title: 'Fortune Gems 💎', category: 'slot', color: 'linear-gradient(155deg,#f0c24a 0%,#b45309 24%,#7f1d1d 58%,#3f0d14 100%)', glow: '#ffd76a', icon: '💎', active: true, badge: 'NEW', path: '/fortune-gems' },
-  { id: 'dragon-tiger', title: 'Dragon Tiger', category: 'live', color: 'linear-gradient(155deg,#fb7185 0%,#be123c 32%,#4c0519 66%,#0a0305 100%)', glow: '#fda4af', icon: '🐉', badge: 'HOT' },
-  { id: 'lucky-bingo', title: 'Lucky Bingo', category: 'slot', color: 'linear-gradient(155deg,#818cf8 0%,#6d28d9 34%,#312e81 68%,#0b0c3a 100%)', glow: '#a5b4fc', icon: '🎱' },
-  { id: 'ganesha-gold', title: 'Ganesha Gold', category: 'slot', color: 'linear-gradient(155deg,#fde68a 0%,#f59e0b 28%,#c2410c 62%,#5a1d06 100%)', glow: '#ffc857', icon: '🐘' },
-  { id: 'caishen-wins', title: 'Caishen Wins', category: 'slot', color: 'linear-gradient(155deg,#fbbf24 0%,#ef4444 30%,#991b1b 64%,#3f0a0a 100%)', glow: '#ffd34d', icon: '🧧' },
-  { id: 'classic-roulette', title: 'Classic Roulette 🎡', category: 'live', color: 'linear-gradient(135deg,#0f7a4a,#06251a)', icon: '🎡', active: true, badge: 'NEW', path: '/classic-roulette' },
-];
-
-/**
- * Premium tile: a themed gradient + glowing icon, for any game without a photo.
- * Locked ("Coming Soon") games use it too; CSS veils and padlocks them.
- */
-function isPremium(game: Game): boolean {
-  return Boolean(game.glow && !game.image);
-}
-
-/**
- * Inline art background. Photo tiles and the fire wheel bring their own artwork,
- * so they get no inline style. Locked tiles keep their themed art.
- */
-function artStyle(game: Game): CSSProperties | undefined {
-  if (game.id === 'roulette' || game.image) {
-    return undefined;
-  }
-
-  return isPremium(game)
-    ? ({ backgroundImage: game.color, '--gc-glow': game.glow } as CSSProperties)
-    : { backgroundImage: game.color };
-}
-
-const NAV_ITEMS: Array<{
-  key: NavKey;
-  label: string;
-  Icon: ComponentType<{ className?: string }>;
-}> = [
-  { key: 'home', label: 'Home', Icon: HomeIcon },
-  { key: 'slots', label: 'Slots', Icon: SlotIcon },
-  { key: 'live', label: 'Live Casino', Icon: LiveIcon },
-  { key: 'sports', label: 'Sports', Icon: SportsIcon },
-  { key: 'promotions', label: 'Promotions', Icon: GiftIcon },
-];
-
-const HEADINGS: Record<NavKey, { title: string; subtitle: string }> = {
-  home: { title: 'Game Lobby', subtitle: 'Pick a table — 20 games and counting.' },
-  slots: { title: 'Slot Games', subtitle: 'Jackpots, free spins and megaways.' },
-  live: { title: 'Live Casino', subtitle: 'Real dealers, real wheels, real time.' },
-  sports: { title: 'Sports', subtitle: 'Pre-match and live betting — coming soon.' },
-  promotions: { title: 'Promotions', subtitle: 'Bonuses and tournaments — coming soon.' },
-};
+import { GAMES, NAV_ITEMS, SECTION_TITLES, type Game, type NavKey } from '../data/lobbyData';
+import { playSound } from '../utils/sound';
 
 async function fetchBalance(): Promise<number> {
   const { data } = await api.get<BalanceResponse>('/wallet/balance');
   return data.balance;
+}
+
+const FAVORITES_KEY = 'lobby:favorites';
+
+/** Game ids the player starred; unreadable storage just means "no favourites". */
+function readFavorites(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((value): value is string => typeof value === 'string')
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -193,21 +101,25 @@ function withdrawErrorMessage(error: unknown): string {
   return 'উইথড্র অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।';
 }
 
+/** 12 → "১২" (the game count under the section heading). */
+function toBangla(value: number): string {
+  return String(value).replace(/\d/g, (digit) => BANGLA_DIGITS[Number(digit)] ?? digit);
+}
+
 export default function Lobby() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   const [balance, setBalance] = useState<number | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [favorites, setFavorites] = useState<string[]>(readFavorites);
 
   const [activeNav, setActiveNav] = useState<NavKey>('home');
-  // Mobile only: the sidebar slides in as a drawer from the hamburger button.
-  const [menuOpen, setMenuOpen] = useState(false);
-  // The Profile page links here with ?cashier=1 to open the deposit/withdraw modal.
+  // The Profile page links here with ?cashier=1 to open the withdraw modal.
   const [cashierOpen, setCashierOpen] = useState(
-    () => new URLSearchParams(window.location.search).get('cashier') === '1',
+    () => isAuthenticated && new URLSearchParams(window.location.search).get('cashier') === '1',
   );
   const [amount, setAmount] = useState('10');
   const [withdrawMethod, setWithdrawMethod] = useState<WithdrawMethod>('bkash');
@@ -215,7 +127,13 @@ export default function Lobby() {
   const [busy, setBusy] = useState(false);
   const [cashierError, setCashierError] = useState<string | null>(null);
 
+  // The lobby is public, so only a signed-in player has a wallet to read
+  // (an anonymous /wallet/balance call would 401 and bounce them to the login page).
   useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadBalance() {
@@ -237,7 +155,7 @@ export default function Lobby() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAuthenticated]);
 
   // Operator-managed slider banners. Any failure (or an empty list) simply leaves the
   // static gradient banner in place — the lobby must never break over marketing content.
@@ -272,22 +190,6 @@ export default function Lobby() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Escape closes the mobile drawer.
-  useEffect(() => {
-    if (!menuOpen) {
-      return;
-    }
-
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    }
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
-
   const refreshBalance = useCallback(async () => {
     try {
       setBalance(await fetchBalance());
@@ -308,14 +210,15 @@ export default function Lobby() {
   }, [activeNav]);
 
   function selectNav(key: NavKey) {
-    setActiveNav(key);
-    setMenuOpen(false);
-
-    if (key === 'sports') {
-      setToast('Sports betting is coming soon');
-    }
     if (key === 'promotions') {
       navigate('/promotions');
+      return;
+    }
+
+    setActiveNav(key);
+
+    if (key === 'sports') {
+      setToast('স্পোর্টস বেটিং শীঘ্রই আসছে');
     }
   }
 
@@ -327,7 +230,30 @@ export default function Lobby() {
       return;
     }
 
-    setToast(`${game.title} — Coming Soon`);
+    setToast(`${game.name} — শীঘ্রই আসছে`);
+  }
+
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id)
+      ? favorites.filter((entry) => entry !== id)
+      : [...favorites, id];
+
+    setFavorites(next);
+
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    } catch {
+      // Private mode / full storage: the star still works for this visit.
+    }
+  }
+
+  function openWithdraw() {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+
+    setCashierOpen(true);
   }
 
   /** Withdrawals only — deposits have their own page (/deposit) with bKash/Nagad details. */
@@ -378,284 +304,174 @@ export default function Lobby() {
     void performWithdraw();
   }
 
-  function handleLogout() {
-    logout();
-    navigate('/login', { replace: true });
-  }
-
   const balanceLabel = balance === null ? '···' : `৳${balance.toFixed(2)}`;
-  const heading = HEADINGS[activeNav];
-  const showEmptyState = activeNav === 'sports' || activeNav === 'promotions';
+  const showEmptyState = activeNav === 'sports';
 
-  const quickActions: Array<{
-    key: string;
-    label: string;
-    Icon: ComponentType<{ className?: string }>;
-    onClick: () => void;
-  }> = [
-    { key: 'deposit', label: 'Deposit', Icon: ArrowDownIcon, onClick: () => navigate('/deposit') },
-    { key: 'withdraw', label: 'Withdraw', Icon: ArrowUpIcon, onClick: () => setCashierOpen(true) },
-    { key: 'vip', label: 'VIP', Icon: CrownIcon, onClick: () => setToast('VIP Club — Coming Soon') },
-    { key: 'service', label: 'Customer Service', Icon: HeadsetIcon, onClick: () => navigate('/support') },
-    { key: 'app', label: 'App Download', Icon: PhoneDownloadIcon, onClick: () => navigate('/app-download') },
+  const quickActions = [
+    { key: 'deposit', label: 'ডিপোজিট', Icon: ArrowDownIcon, onClick: () => navigate('/deposit') },
+    { key: 'withdraw', label: 'উত্তোলন', Icon: ArrowUpIcon, onClick: openWithdraw },
+    { key: 'vip', label: 'ভিআইপি', Icon: CrownIcon, onClick: () => setToast('ভিআইপি ক্লাব — শীঘ্রই আসছে') },
+    { key: 'service', label: 'গ্রাহক সেবা', Icon: HeadsetIcon, onClick: () => navigate('/support') },
+    { key: 'app', label: 'অ্যাপ ডাউনলোড', Icon: PhoneDownloadIcon, onClick: () => navigate('/app-download') },
+  ];
+
+  const bottomLinks = [
+    { key: 'home', label: 'হোম', Icon: HomeIcon, active: true, onClick: () => selectNav('home') },
+    { key: 'promotions', label: 'প্রমোশন', Icon: GiftIcon, active: false, onClick: () => navigate('/promotions') },
+    { key: 'invite', label: 'আমন্ত্রণ', Icon: UsersIcon, active: false, onClick: () => navigate('/invite') },
+    { key: 'member', label: 'সদস্য', Icon: UserIcon, active: false, onClick: () => navigate('/profile') },
   ];
 
   return (
-    <div className="lobby">
-      {menuOpen && (
-        <div
-          className="lobby__backdrop"
-          onClick={() => setMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+    <div className="lb">
+      <header className="lb-header">
+        <Link to="/" className="lb-header__brand" aria-label="Home">
+          <img src="/logo.png" alt="Casino Logo" />
+        </Link>
 
-      <aside
-        id="lobby-sidebar"
-        className={`lobby__sidebar${menuOpen ? ' lobby__sidebar--open' : ''}`}
-      >
-        <div className="sidebar__brand">
-          <img src="/logo.png" alt="Casino Logo" style={{ maxHeight: '40px', width: 'auto' }} />
-        </div>
-
-        <nav className="side-nav" aria-label="Game categories">
-          {NAV_ITEMS.map(({ key, label, Icon }) => (
-            <button
-              key={key}
-              type="button"
-              className={`side-link${activeNav === key ? ' side-link--active' : ''}`}
-              onClick={() => selectNav(key)}
-              aria-current={activeNav === key ? 'page' : undefined}
-            >
-              <Icon className="icon" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar__footer">
-          <span className="sidebar__chip">Provably fair</span>
-          <p className="side-note">HMAC-SHA256 · 18+ only</p>
-        </div>
-      </aside>
-
-      <div className="lobby__content">
-        <header className="lobby__topbar">
-          <button
-            type="button"
-            className="icon-btn lobby__menu-btn"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label="Open categories menu"
-            aria-expanded={menuOpen}
-            aria-controls="lobby-sidebar"
-          >
-            <MenuIcon className="icon" />
-          </button>
-
-          <ProfileButton />
-
-          <div className="lobby__topbar-right">
-            <SoundToggle />
-
-            <span
-              className={`balance-pill${balanceError ? ' balance-pill--error' : ''}`}
-              title={balanceError ?? 'Current balance'}
-            >
-              <WalletIcon className="icon icon--sm" />
-              {balanceLabel}
-            </span>
-
-            <button
-              type="button"
-              className="button-primary button--compact"
-              onClick={() => navigate('/deposit')}
-            >
-              <ArrowDownIcon className="icon icon--sm" />
-              Deposit
-            </button>
-            <button
-              type="button"
-              className="button-secondary button--compact"
-              onClick={() => setCashierOpen(true)}
-            >
-              <ArrowUpIcon className="icon icon--sm" />
-              Withdraw
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={handleLogout}
-              title="Log out"
-              aria-label="Log out"
-            >
-              <LogoutIcon className="icon" />
-            </button>
-          </div>
-        </header>
-
-        <main className="lobby__main">
-          {banners.length > 0 ? (
-            <BannerSlider banners={banners} />
-          ) : (
-          <section className="lobby-banner" aria-label="Featured promotion">
-            <div className="lobby-banner__copy">
-              <span className="lobby-banner__eyebrow">Exclusive Offer</span>
-              <p className="lobby-banner__title">
-                Bonuses &amp; Rewards <em>Every Day</em>
-              </p>
-              <p className="lobby-banner__text">
-                Boost your balance with daily promotions, cashback and tournaments.
-              </p>
-              <button
-                type="button"
-                className="lobby-banner__cta"
-                onClick={() => navigate('/promotions')}
+        <div className="lb-header__right">
+          {isAuthenticated ? (
+            <>
+              <SoundToggle />
+              <span
+                className={`balance-pill${balanceError ? ' balance-pill--error' : ''}`}
+                title={balanceError ?? 'ব্যালেন্স'}
               >
-                <GiftIcon className="icon icon--sm" />
-                Claim Bonus
-              </button>
-            </div>
-            <div className="lobby-banner__art" aria-hidden="true">
-              <span className="lobby-banner__coin lobby-banner__coin--a">🪙</span>
-              <span className="lobby-banner__coin lobby-banner__coin--b">💎</span>
-              <span className="lobby-banner__coin lobby-banner__coin--c">🎰</span>
-            </div>
-          </section>
+                <WalletIcon className="icon icon--sm" />
+                {balanceLabel}
+              </span>
+              <Link to="/profile" className="lb-avatar" aria-label="সদস্য">
+                <UserIcon className="icon" />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="lb-auth lb-auth--login">
+                লগইন
+              </Link>
+              <Link to="/register" className="lb-auth lb-auth--register">
+                নিবন্ধন
+              </Link>
+            </>
+          )}
+        </div>
+      </header>
+
+      <div className="lb-top">
+          {banners.length > 0 ? (
+            <BannerSlider
+              banners={banners}
+              claimLabel="বোনাস নিন"
+              onClaim={() => navigate('/promotions')}
+            />
+          ) : (
+            <section className="lobby-banner" aria-label="বিশেষ অফার">
+              <div className="lobby-banner__copy">
+                <span className="lobby-banner__eyebrow">এক্সক্লুসিভ অফার</span>
+                <p className="lobby-banner__title">
+                  বোনাস ও পুরস্কার <em>প্রতিদিন</em>
+                </p>
+                <p className="lobby-banner__text">
+                  দৈনিক প্রমোশন, ক্যাশব্যাক ও টুর্নামেন্টে ব্যালেন্স বাড়ান।
+                </p>
+                <button
+                  type="button"
+                  className="lobby-banner__cta"
+                  onClick={() => navigate('/promotions')}
+                >
+                  <GiftIcon className="icon icon--sm" />
+                  বোনাস নিন
+                </button>
+              </div>
+              <div className="lobby-banner__art" aria-hidden="true">
+                <span className="lobby-banner__coin lobby-banner__coin--a">💰</span>
+                <span className="lobby-banner__coin lobby-banner__coin--b">💎</span>
+                <span className="lobby-banner__coin lobby-banner__coin--c">🎰</span>
+              </div>
+            </section>
           )}
 
-          <nav className="quick-actions" aria-label="Quick actions">
-            {quickActions.map(({ key, label, Icon, onClick }) => (
-              <button key={key} type="button" className="quick-action" onClick={onClick}>
-                <span className="quick-action__icon">
+          <section className="lb-actions" aria-label="দ্রুত অ্যাকশন">
+            <p className="lb-actions__notice">
+              <span aria-hidden="true">🔊</span>
+              দ্রুত ডিপোজিট ও উত্তোলন — ২৪/৭ গ্রাহক সেবা
+            </p>
+            <div className="lb-actions__row">
+              {quickActions.map(({ key, label, Icon, onClick }) => (
+                <button key={key} type="button" className="lb-action" onClick={onClick}>
+                  <span className="lb-action__icon">
+                    <Icon className="icon" />
+                  </span>
+                  <span className="lb-action__label">{label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+      </div>
+
+      <div className="lb-body">
+        <aside className="lb-side">
+          <nav className="lb-side__nav" aria-label="গেম ক্যাটাগরি">
+            {NAV_ITEMS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                className={`lb-side__item${activeNav === key ? ' lb-side__item--active' : ''}`}
+                onClick={() => selectNav(key)}
+                aria-current={activeNav === key ? 'page' : undefined}
+              >
+                <span className="lb-side__icon">
                   <Icon className="icon" />
                 </span>
-                <span className="quick-action__label">{label}</span>
+                <span className="lb-side__label">{label}</span>
               </button>
             ))}
           </nav>
+        </aside>
 
-          <div className="lobby__heading">
-            <div>
-              <h1>{heading.title}</h1>
-              <p className="subtitle">{heading.subtitle}</p>
-            </div>
-            <div className="lobby__heading-meta">
-              <LivePlayerBadge baseCount={12450} tone="total" />
-              <span className="lobby__badge">{visibleGames.length} games</span>
-            </div>
+        <main className="lb-main">
+          <div className="lb-section">
+            <h1 className="lb-section__title">{SECTION_TITLES[activeNav]}</h1>
+            {!showEmptyState && (
+              <span className="lb-section__count">{toBangla(visibleGames.length)}টি গেম</span>
+            )}
           </div>
-
-          {balanceError && <p className="error">{balanceError}</p>}
 
           {showEmptyState ? (
             <div className="lobby__empty">
-              <span aria-hidden="true">{activeNav === 'sports' ? '🏟️' : '🎁'}</span>
-              <p>{heading.subtitle}</p>
+              <span aria-hidden="true">🏟️</span>
+              <p>স্পোর্টস বেটিং শীঘ্রই আসছে।</p>
             </div>
           ) : (
-            <div className="game-grid">
+            <div className="lb-grid">
               {visibleGames.map((game) => (
-                <button
+                <GameCard
                   key={game.id}
-                  type="button"
-                  className={`game-card${game.active ? ' game-card--active' : ' game-card--locked'}${game.id === 'roulette' ? ' game-card--featured' : ''}`}
-                  onClick={() => openGame(game)}
-                  aria-label={`${game.title} (${game.active ? 'play' : 'coming soon'})`}
-                  aria-disabled={game.active ? undefined : true}
-                >
-                  <span
-                    className={`game-card__art${game.id === 'roulette' ? ' game-card__art--fire' : ''}${isPremium(game) ? ` game-card__art--premium gc-theme-${game.id}` : ''}`}
-                    style={artStyle(game)}
-                  >
-                    {game.badge && (
-                      <span
-                        className={`game-card__badge${
-                          game.badge === 'LIVE' ? ' game-card__badge--live' : ''
-                        }`}
-                      >
-                        {game.badge}
-                      </span>
-                    )}
-                    {game.image ? (
-                      <img
-                        className="game-card__img"
-                        src={game.image}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <>
-                        {game.id === 'roulette' ? (
-                          <FireRouletteWheel />
-                        ) : isPremium(game) ? (
-                          <span className="gc3d" aria-hidden="true">
-                            <span className="gc3d__halo" />
-                            <span className="gc3d__float">
-                              <span className="game-card__emoji">{game.icon}</span>
-                            </span>
-                            <span className="gc3d__floor" />
-                          </span>
-                        ) : (
-                          <span className="game-card__emoji" aria-hidden="true">
-                            {game.icon}
-                          </span>
-                        )}
-                      </>
-                    )}
-                    {!game.active && (
-                      <span className="game-card__lock" aria-hidden="true">
-                        🔒
-                      </span>
-                    )}
-                  </span>
-                  <span className="game-card__meta">
-                    <span className="game-card__title">{game.title}</span>
-                    <span className="game-card__tag">
-                      {game.active ? 'Play now' : 'Coming Soon'}
-                    </span>
-                  </span>
-                </button>
+                  game={game}
+                  favorite={favorites.includes(game.id)}
+                  onOpen={openGame}
+                  onToggleFavorite={toggleFavorite}
+                />
               ))}
             </div>
           )}
         </main>
       </div>
+
       <FloatingSupport />
 
-      <nav className="lobby__bottomnav" aria-label="Bottom navigation">
-        <button
-          type="button"
-          className="bottom-link bottom-link--active"
-          onClick={() => selectNav('home')}
-        >
-          <HomeIcon className="icon" />
-          <span>Home</span>
-        </button>
-        <button
-          type="button"
-          className="bottom-link"
-          onClick={() => selectNav('promotions')}
-        >
-          <GiftIcon className="icon" />
-          <span>Promotions</span>
-        </button>
-        <button
-          type="button"
-          className="bottom-link"
-          onClick={() => navigate('/history')}
-        >
-          <HistoryIcon className="icon" />
-          <span>History</span>
-        </button>
-        <button
-          type="button"
-          className="bottom-link"
-          onClick={() => navigate('/profile')}
-        >
-          <UserIcon className="icon" />
-          <span>Profile</span>
-        </button>
+      <nav className="lobby__bottomnav" aria-label="নিচের মেনু">
+        {bottomLinks.map(({ key, label, Icon, active, onClick }) => (
+          <button
+            key={key}
+            type="button"
+            className={`bottom-link${active ? ' bottom-link--active' : ''}`}
+            onClick={onClick}
+          >
+            <Icon className="icon" />
+            <span>{label}</span>
+          </button>
+        ))}
       </nav>
 
       {toast && (
