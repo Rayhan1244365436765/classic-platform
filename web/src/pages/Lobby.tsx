@@ -11,20 +11,31 @@ import { useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 
 import { api, getApiErrorMessage } from '../api/client';
-import type { ApiErrorBody, BalanceResponse, PaymentResponse } from '../api/types';
+import type {
+  ApiErrorBody,
+  BalanceResponse,
+  Banner,
+  BannersResponse,
+  PaymentResponse,
+} from '../api/types';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CrownIcon,
   GiftIcon,
+  HeadsetIcon,
   HistoryIcon,
   HomeIcon,
   LiveIcon,
   LogoutIcon,
+  MenuIcon,
+  PhoneDownloadIcon,
   SlotIcon,
   SportsIcon,
   UserIcon,
   WalletIcon,
 } from '../components/Icons';
+import { BannerSlider } from '../components/BannerSlider';
 import { FloatingSupport } from '../components/FloatingSupport';
 import { Modal } from '../components/Modal';
 import { LivePlayerBadge } from '../components/LivePlayerBadge';
@@ -189,8 +200,11 @@ export default function Lobby() {
   const [balance, setBalance] = useState<number | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [banners, setBanners] = useState<Banner[]>([]);
 
   const [activeNav, setActiveNav] = useState<NavKey>('home');
+  // Mobile only: the sidebar slides in as a drawer from the hamburger button.
+  const [menuOpen, setMenuOpen] = useState(false);
   // The Profile page links here with ?cashier=1 to open the deposit/withdraw modal.
   const [cashierOpen, setCashierOpen] = useState(
     () => new URLSearchParams(window.location.search).get('cashier') === '1',
@@ -225,6 +239,29 @@ export default function Lobby() {
     };
   }, []);
 
+  // Operator-managed slider banners. Any failure (or an empty list) simply leaves the
+  // static gradient banner in place — the lobby must never break over marketing content.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadBanners() {
+      try {
+        const { data } = await api.get<BannersResponse>('/banners');
+        if (!cancelled) {
+          setBanners(data.banners ?? []);
+        }
+      } catch {
+        // Keep the fallback banner.
+      }
+    }
+
+    void loadBanners();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Auto-dismiss toasts.
   useEffect(() => {
     if (!toast) {
@@ -234,6 +271,22 @@ export default function Lobby() {
     const timer = window.setTimeout(() => setToast(null), 2400);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // Escape closes the mobile drawer.
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   const refreshBalance = useCallback(async () => {
     try {
@@ -256,6 +309,7 @@ export default function Lobby() {
 
   function selectNav(key: NavKey) {
     setActiveNav(key);
+    setMenuOpen(false);
 
     if (key === 'sports') {
       setToast('Sports betting is coming soon');
@@ -332,9 +386,34 @@ export default function Lobby() {
   const balanceLabel = balance === null ? '···' : `৳${balance.toFixed(2)}`;
   const heading = HEADINGS[activeNav];
   const showEmptyState = activeNav === 'sports' || activeNav === 'promotions';
+
+  const quickActions: Array<{
+    key: string;
+    label: string;
+    Icon: ComponentType<{ className?: string }>;
+    onClick: () => void;
+  }> = [
+    { key: 'deposit', label: 'Deposit', Icon: ArrowDownIcon, onClick: () => navigate('/deposit') },
+    { key: 'withdraw', label: 'Withdraw', Icon: ArrowUpIcon, onClick: () => setCashierOpen(true) },
+    { key: 'vip', label: 'VIP', Icon: CrownIcon, onClick: () => setToast('VIP Club — Coming Soon') },
+    { key: 'service', label: 'Customer Service', Icon: HeadsetIcon, onClick: () => navigate('/support') },
+    { key: 'app', label: 'App Download', Icon: PhoneDownloadIcon, onClick: () => navigate('/app-download') },
+  ];
+
   return (
     <div className="lobby">
-      <aside className="lobby__sidebar">
+      {menuOpen && (
+        <div
+          className="lobby__backdrop"
+          onClick={() => setMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        id="lobby-sidebar"
+        className={`lobby__sidebar${menuOpen ? ' lobby__sidebar--open' : ''}`}
+      >
         <div className="sidebar__brand">
           <img src="/logo.png" alt="Casino Logo" style={{ maxHeight: '40px', width: 'auto' }} />
         </div>
@@ -362,6 +441,17 @@ export default function Lobby() {
 
       <div className="lobby__content">
         <header className="lobby__topbar">
+          <button
+            type="button"
+            className="icon-btn lobby__menu-btn"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label="Open categories menu"
+            aria-expanded={menuOpen}
+            aria-controls="lobby-sidebar"
+          >
+            <MenuIcon className="icon" />
+          </button>
+
           <ProfileButton />
 
           <div className="lobby__topbar-right">
@@ -404,6 +494,46 @@ export default function Lobby() {
         </header>
 
         <main className="lobby__main">
+          {banners.length > 0 ? (
+            <BannerSlider banners={banners} />
+          ) : (
+          <section className="lobby-banner" aria-label="Featured promotion">
+            <div className="lobby-banner__copy">
+              <span className="lobby-banner__eyebrow">Exclusive Offer</span>
+              <p className="lobby-banner__title">
+                Bonuses &amp; Rewards <em>Every Day</em>
+              </p>
+              <p className="lobby-banner__text">
+                Boost your balance with daily promotions, cashback and tournaments.
+              </p>
+              <button
+                type="button"
+                className="lobby-banner__cta"
+                onClick={() => navigate('/promotions')}
+              >
+                <GiftIcon className="icon icon--sm" />
+                Claim Bonus
+              </button>
+            </div>
+            <div className="lobby-banner__art" aria-hidden="true">
+              <span className="lobby-banner__coin lobby-banner__coin--a">🪙</span>
+              <span className="lobby-banner__coin lobby-banner__coin--b">💎</span>
+              <span className="lobby-banner__coin lobby-banner__coin--c">🎰</span>
+            </div>
+          </section>
+          )}
+
+          <nav className="quick-actions" aria-label="Quick actions">
+            {quickActions.map(({ key, label, Icon, onClick }) => (
+              <button key={key} type="button" className="quick-action" onClick={onClick}>
+                <span className="quick-action__icon">
+                  <Icon className="icon" />
+                </span>
+                <span className="quick-action__label">{label}</span>
+              </button>
+            ))}
+          </nav>
+
           <div className="lobby__heading">
             <div>
               <h1>{heading.title}</h1>

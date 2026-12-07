@@ -462,3 +462,24 @@ input:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* Banners page */
+.banner-thumb {
+  display: block;
+  width: 160px;
+  height: 54px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.banner-link {
+  display: inline-block;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-size: 0.85rem;
+}

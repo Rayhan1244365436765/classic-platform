@@ -15,6 +15,7 @@ import {
   resetConfig,
   updateGameConfig,
 } from './admin.controller.js';
+import { addBanner, getAllBanners, removeBanner } from '../banners/banners.controller.js';
 import {
   addPromotion,
   getAllPromotions,
@@ -39,6 +40,11 @@ adminRouter.post('/payments/:id/reject', rejectPayment);
 adminRouter.get('/promotions', getAllPromotions);
 adminRouter.post('/promotions', addPromotion);
 adminRouter.delete('/promotions/:id', removePromotion);
+
+// Lobby slider banners (image + optional link).
+adminRouter.get('/banners', getAllBanners);
+adminRouter.post('/banners', addBanner);
+adminRouter.delete('/banners/:id', removeBanner);
 
 // Game configuration (RTP control) — every game.
 adminRouter.get('/game-configs', listGames);

@@ -160,3 +160,23 @@ export type PromotionsResponse = {
 export type PromotionResponse = {
   promotion: Promotion;
 };
+
+/** A Lobby slider banner (GET /banners, /admin/banners). */
+export type BannerStatus = 'active' | 'inactive';
+
+export type Banner = {
+  id: string;
+  imageUrl: string;
+  linkUrl: string | null;
+  status: BannerStatus;
+  sortOrder: number;
+  createdAt: string;
+};
+
+export type BannersResponse = {
+  banners: Banner[];
+};
+
+export type BannerResponse = {
+  banner: Banner;
+};

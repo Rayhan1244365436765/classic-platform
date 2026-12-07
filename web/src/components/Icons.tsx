@@ -172,6 +172,36 @@ export function SportsIcon({ className }: IconProps) {
   );
 }
 
+export function CrownIcon({ className }: IconProps) {
+  return (
+    <svg {...base(className)}>
+      <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z" />
+      <path d="M5.5 21.5h13" />
+    </svg>
+  );
+}
+
+export function PhoneDownloadIcon({ className }: IconProps) {
+  return (
+    <svg {...base(className)}>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M12 7v7" />
+      <path d="M9 11.5l3 3 3-3" />
+      <path d="M10.5 18.5h3" />
+    </svg>
+  );
+}
+
+export function MenuIcon({ className }: IconProps) {
+  return (
+    <svg {...base(className)}>
+      <path d="M4 6.5h16" />
+      <path d="M4 12h16" />
+      <path d="M4 17.5h16" />
+    </svg>
+  );
+}
+
 export function HeadsetIcon({ className }: IconProps) {
   return (
     <svg {...base(className)}>

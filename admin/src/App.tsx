@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { ProtectedRoute } from './components/ProtectedRoute';
+import Banners from './pages/Banners';
 import Dashboard from './pages/Dashboard';
 import GameConfig from './pages/GameConfig';
 import Login from './pages/Login';
@@ -32,6 +33,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Promotions />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/banners"
+          element={
+            <ProtectedRoute>
+              <Banners />
             </ProtectedRoute>
           }
         />
